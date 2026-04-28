@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#fdf6f0">
+<meta name="description" content="Pomodoro 50/10 avec musique YouTube">
+<title>focus 🌸</title>
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fdf6f0;
+    --surface: #fff9f5;
+    --card: #ffffff;
+    --border: #f0e4d8;
+    --text: #4a3728;
+    --muted: #b8a090;
+    --soft: #e8d5c4;
+    --rose: #f4b8c1;
+    --rose-deep: #e8919e;
+    --rose-light: #fde8ec;
+    --rose-text: #c4606e;
+    --blue: #a8c8e8;
+    --blue-deep: #7aaed4;
+    --blue-light: #e0f0fb;
+    --blue-text: #4a86b8;
+    --accent: var(--rose);
+    --accent-deep: var(--rose-deep);
+    --accent-light: var(--rose-light);
+    --accent-text: var(--rose-text);
+    --font-serif: 'Lora', Georgia, serif;
+    --font-sans: 'DM Sans', sans-serif;
+    --radius: 20px;
+    --radius-sm: 12px;
+  }
+
+  body.break-mode {
+    --accent: var(--blue);
+    --accent-deep: var(--blue-deep);
+    --accent-light: var(--blue-light);
+    --accent-text: var(--blue-text);
+    --bg: #f0f6fd;
+    --surface: #f5f9fe;
+    --card: #ffffff;
+    --border: #d4e8f5;
+    --soft: #c8dff0;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    transition: background 1.2s ease;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  body::before, body::after {
+    content: '';
+    position: fixed;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 0;
+  }
+  body::before {
+    width: 600px; height: 600px;
+    top: -200px; left: -150px;
+    background: radial-gradient(circle, var(--accent-light) 0%, transparent 70%);
+    opacity: 0.7;
+    transition: background 1.2s;
+  }
+  body::after {
+    width: 500px; height: 500px;
+    bottom: -150px; right: -100px;
+    background: radial-gradient(circle, var(--accent-light) 0%, transparent 70%);
+    opacity: 0.5;
+    transition: background 1.2s;
+  }
+
+  header {
+    padding: 22px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: relative;
+    z-index: 10;
+  }
+
+  .logo {
+    font-family: var(--font-serif);
+    font-size: 1.4rem;
+    font-style: italic;
+    color: var(--accent-deep);
+    transition: color 0.8s;
+  }
+
+  .session-pill {
+    background: var(--accent-light);
+    color: var(--accent-text);
+    padding: 6px 16px;
+    border-radius: 99px;
+    font-size: 0.72rem;
+    font-weight: 500;
+    transition: background 0.8s, color 0.8s;
+  }
+
+  .main {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    flex: 1;
+    gap: 0;
+    padding: 0 32px 32px;
+    position: relative;
+    z-index: 10;
+  }
+
+  .timer-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 48px;
+    gap: 8px;
+  }
+
+  .mode-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--accent-light);
+    color: var(--accent-text);
+    padding: 6px 18px;
+    border-radius: 99px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    transition: background 0.8s, color 0.8s;
+  }
+
+  .mode-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--accent-deep);
+    animation: breathe 3s ease-in-out infinite;
+    transition: background 0.8s;
+  }
+
+  @keyframes breathe {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.4); opacity: 0.7; }
+  }
+
+  .timer-display {
+    font-family: var(--font-serif);
+    font-size: clamp(88px, 16vw, 160px);
+    font-weight: 600;
+    line-height: 1;
+    color: var(--text);
+    letter-spacing: -3px;
+    margin-bottom: 8px;
+    transition: color 0.5s;
+  }
+
+  .timer-display.urgent {
+    color: var(--accent-deep);
+    animation: softpulse 1s ease-in-out infinite;
+  }
+
+  @keyframes softpulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+  }
+
+  .progress-wrap {
+    width: 100%;
+    max-width: 380px;
+    margin: 20px 0 28px;
+  }
+
+  .progress-track {
+    height: 6px;
+    background: var(--border);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent-deep));
+    border-radius: 99px;
+    transition: width 1s linear, background 0.8s;
+  }
+
+  .progress-labels {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 8px;
+    font-size: 0.65rem;
+    color: var(--muted);
+  }
+
+  .controls {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .btn-main {
+    font-family: var(--font-sans);
+    font-size: 0.8rem;
+    font-weight: 500;
+    padding: 14px 36px;
+    border-radius: 99px;
+    border: none;
+    background: var(--accent-deep);
+    color: white;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 4px 20px -4px var(--accent);
+  }
+  .btn-main:hover { transform: translateY(-2px); box-shadow: 0 8px 28px -4px var(--accent); }
+  .btn-main:active { transform: translateY(0); }
+
+  .btn-ghost {
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    padding: 12px 22px;
+    border-radius: 99px;
+    border: 1.5px solid var(--border);
+    background: var(--card);
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent-text); background: var(--accent-light); }
+
+  .ticks-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 32px;
+  }
+
+  .tick {
+    display: inline-block;
+    width: 36px; height: 6px;
+    border-radius: 99px;
+    background: var(--border);
+    transition: background 0.4s;
+  }
+  .tick.done { background: var(--accent); }
+
+  .ticks-label {
+    font-size: 0.65rem;
+    color: var(--muted);
+    margin-left: 6px;
+  }
+
+  /* MUSIC PANEL */
+  .music-panel {
+    background: var(--card);
+    border-radius: var(--radius);
+    border: 1.5px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 8px 40px -12px rgba(180,130,110,0.12);
+    transition: border-color 0.8s;
+    max-height: calc(100vh - 100px);
+  }
+
+  .panel-header {
+    padding: 18px 20px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1.5px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .panel-title {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: 0.95rem;
+    color: var(--text);
+  }
+
+  .yt-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--border);
+    transition: background 0.3s, box-shadow 0.3s;
+  }
+  .yt-dot.playing {
+    background: var(--accent-deep);
+    box-shadow: 0 0 0 3px var(--accent-light);
+    animation: breathe 2s ease-in-out infinite;
+  }
+
+  .url-section {
+    padding: 14px 16px;
+    border-bottom: 1.5px solid var(--border);
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .url-input {
+    flex: 1;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 0.72rem;
+    padding: 9px 14px;
+    outline: none;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .url-input:focus { border-color: var(--accent-deep); background: var(--accent-light); }
+  .url-input::placeholder { color: var(--muted); }
+
+  .btn-add {
+    background: var(--accent-light);
+    color: var(--accent-text);
+    border: 1.5px solid var(--accent);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-sans);
+    font-size: 0.72rem;
+    font-weight: 500;
+    padding: 9px 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .btn-add:hover { background: var(--accent-deep); color: white; border-color: var(--accent-deep); }
+
+  .queue-list {
+    flex: 1;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+    min-height: 60px;
+  }
+
+  .empty-queue {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 28px 24px;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 0.72rem;
+    text-align: center;
+    line-height: 1.8;
+  }
+  .empty-icon { font-size: 1.8rem; }
+
+  .queue-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    cursor: pointer;
+    transition: background 0.15s;
+    border-bottom: 1px solid var(--border);
+  }
+  .queue-item:hover { background: var(--surface); }
+  .queue-item.active { background: var(--accent-light); border-left: 3px solid var(--accent-deep); }
+
+  .queue-thumb {
+    width: 48px; height: 32px;
+    object-fit: cover;
+    border-radius: 6px;
+    flex-shrink: 0;
+    background: var(--border);
+  }
+
+  .queue-title {
+    font-size: 0.68rem;
+    line-height: 1.4;
+    color: var(--text);
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    flex: 1;
+  }
+  .queue-item.active .queue-title { color: var(--accent-text); font-weight: 500; }
+
+  .queue-del {
+    background: none; border: none;
+    color: var(--muted); cursor: pointer;
+    font-size: 1rem; padding: 4px;
+    opacity: 0; transition: opacity 0.15s;
+    flex-shrink: 0;
+  }
+  .queue-item:hover .queue-del { opacity: 1; }
+  .queue-del:hover { color: var(--accent-text); }
+
+  .player-area {
+    border-top: 1.5px solid var(--border);
+    padding: 14px 16px;
+    background: var(--surface);
+    flex-shrink: 0;
+    transition: background 0.8s;
+  }
+
+  #yt-player-container {
+    width: 100%;
+    aspect-ratio: 16/9;
+    background: var(--border);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    margin-bottom: 12px;
+    position: relative;
+    transition: background 0.8s;
+  }
+
+  #yt-player-container iframe {
+    width: 100% !important;
+    height: 100% !important;
+    border: none;
+    display: block;
+  }
+
+  .no-video-msg {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    gap: 6px;
+    color: var(--muted);
+    font-size: 0.7rem;
+  }
+
+  .player-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .player-btn {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 99px;
+    color: var(--text);
+    cursor: pointer;
+    padding: 8px 14px;
+    font-size: 0.75rem;
+    transition: all 0.15s;
+    line-height: 1;
+  }
+  .player-btn:hover { background: var(--accent-light); border-color: var(--accent); color: var(--accent-text); }
+
+  #play-pause-btn {
+    background: var(--accent-deep);
+    border-color: var(--accent-deep);
+    color: white;
+    padding: 8px 18px;
+    transition: background 0.8s, border-color 0.8s;
+  }
+  #play-pause-btn:hover { opacity: 0.85; }
+
+  .vol-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+
+  .volume-slider {
+    -webkit-appearance: none;
+    width: 70px; height: 3px;
+    background: var(--border);
+    border-radius: 99px;
+    outline: none;
+    cursor: pointer;
+  }
+  .volume-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 13px; height: 13px;
+    background: var(--accent-deep);
+    border-radius: 50%;
+    cursor: pointer;
+    transition: background 0.8s;
+  }
+
+  .notification {
+    position: fixed;
+    top: 28px; left: 50%;
+    transform: translateX(-50%) translateY(-120px);
+    background: var(--card);
+    color: var(--text);
+    border: 2px solid var(--accent);
+    border-radius: var(--radius);
+    padding: 16px 32px;
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: 1.05rem;
+    box-shadow: 0 12px 40px -8px rgba(180,130,110,0.2);
+    z-index: 9999;
+    transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.5s;
+    white-space: nowrap;
+  }
+  .notification.show { transform: translateX(-50%) translateY(0); }
+
+  .install-banner {
+    background: var(--card);
+    border-top: 1.5px solid var(--border);
+    padding: 12px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.72rem;
+    color: var(--muted);
+    position: relative;
+    z-index: 10;
+    gap: 12px;
+  }
+  .install-banner.hidden { display: none; }
+
+  @media (max-width: 768px) {
+    .main { grid-template-columns: 1fr; padding: 0 16px 24px; }
+    .timer-panel { padding: 24px 16px; }
+    .music-panel { max-height: unset; }
+    header { padding: 16px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="notification" id="notification">temps de souffler 🌿</div>
+
+<header>
+  <div class="logo">focus ✿</div>
+  <div class="session-pill" id="session-label">session 1 · travail</div>
+</header>
+
+<div class="main">
+  <!-- TIMER -->
+  <div class="timer-panel">
+    <div class="mode-badge" id="mode-badge">
+      <div class="mode-dot"></div>
+      <span id="mode-text">travail</span>
+    </div>
+
+    <div class="timer-display" id="timer">50:00</div>
+
+    <div class="progress-wrap">
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+      </div>
+      <div class="progress-labels">
+        <span>début</span>
+        <span id="progress-remaining"></span>
+        <span>fin</span>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="btn-main" id="btn-start" onclick="toggleTimer()">▶ lancer</button>
+      <button class="btn-ghost" onclick="resetTimer()">↺ reset</button>
+      <button class="btn-ghost" onclick="skipPhase()">⇥ skip</button>
+    </div>
+
+    <div class="ticks-wrap">
+      <div id="ticks-container"></div>
+      <span class="ticks-label" id="ticks-label">0 session complète</span>
+    </div>
+  </div>
+
+  <!-- MUSIC -->
+  <div class="music-panel">
+    <div class="panel-header">
+      <span class="panel-title">ambiance 🎵</span>
+      <div class="yt-dot" id="yt-dot"></div>
+    </div>
+
+    <div class="url-section">
+      <input class="url-input" id="url-input" type="text"
+        placeholder="colle une URL YouTube ici…"
+        onkeydown="if(event.key==='Enter') addFromUrl()" />
+      <button class="btn-add" onclick="addFromUrl()">+ ajouter</button>
+    </div>
+
+    <div class="queue-list" id="queue-list">
+      <div class="empty-queue">
+        <div class="empty-icon">🎶</div>
+        <div>colle une URL YouTube<br>pour créer ta playlist</div>
+      </div>
+    </div>
+
+    <div class="player-area">
+      <div id="yt-player-container">
+        <div class="no-video-msg" id="no-video-msg">
+          <span style="font-size:1.6rem">🎵</span>
+          <span>aucune vidéo</span>
+        </div>
+      </div>
+      <div class="player-controls">
+        <button class="player-btn" onclick="prevTrack()">◀◀</button>
+        <button class="player-btn" id="play-pause-btn" onclick="togglePlay()">▶</button>
+        <button class="player-btn" onclick="nextTrack()">▶▶</button>
+        <div class="vol-wrap">
+          🔉
+          <input class="volume-slider" type="range" min="0" max="100" value="80"
+            id="volume" oninput="setVolume(this.value)" />
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="install-banner hidden" id="install-banner">
+  <span>📲 installer l'app sur cet ordinateur</span>
+  <button class="btn-ghost" onclick="installApp()">installer</button>
+  <button class="btn-ghost" onclick="document.getElementById('install-banner').classList.add('hidden')">×</button>
+</div>
+
+<script src="https://www.youtube.com/iframe_api"></script>
+<script>
+// ── PERSISTANCE localStorage ──────────────────────────────────────────────────
+const STORAGE_KEY = 'focus50_state';
+
+function saveState() {
+  const state = {
+    // Timer
+    mode, remaining, sessionCount,
+    pausedAt: running ? null : Date.now(),
+    // Music
+    queue, currentIdx,
+    volume: parseInt(document.getElementById('volume').value),
+    // Meta
+    savedAt: Date.now()
+  };
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e) {}
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch(e) { return null; }
+}
+
+function clearState() {
+  localStorage.removeItem(STORAGE_KEY);
+}
+
+// Sauvegarde toutes les 5 secondes pendant la session, et à chaque pause/stop
+let saveInterval = null;
+function startAutoSave() {
+  if (saveInterval) clearInterval(saveInterval);
+  saveInterval = setInterval(saveState, 5000);
+}
+
+// ── TIMER ─────────────────────────────────────────────────────────────────────
+const WORK_SEC  = 50 * 60;
+const BREAK_SEC = 10 * 60;
+
+// Valeurs par défaut — seront écrasées par loadState() si une sauvegarde existe
+let mode = 'work', remaining = WORK_SEC, running = false;
+let interval = null, sessionCount = 0;
+
+const timerEl   = document.getElementById('timer');
+const modeText  = document.getElementById('mode-text');
+const progressEl= document.getElementById('progress-fill');
+const btnStart  = document.getElementById('btn-start');
+const sessionLbl= document.getElementById('session-label');
+const notif     = document.getElementById('notification');
+
+function updateDisplay() {
+  const m = String(Math.floor(remaining / 60)).padStart(2,'0');
+  const s = String(remaining % 60).padStart(2,'0');
+  timerEl.textContent = `${m}:${s}`;
+  const total = mode === 'work' ? WORK_SEC : BREAK_SEC;
+  progressEl.style.width = ((total - remaining) / total * 100) + '%';
+  timerEl.className = 'timer-display' + (remaining <= 60 && running ? ' urgent' : '');
+  const mins = Math.ceil(remaining / 60);
+  document.getElementById('progress-remaining').textContent = remaining > 0 ? `${mins} min` : '';
+  document.title = `${m}:${s} — ${mode === 'work' ? '🌸 travail' : '💙 pause'}`;
+}
+
+function toggleTimer() {
+  if (running) {
+    clearInterval(interval); running = false;
+    btnStart.textContent = '▶ reprendre';
+    saveState(); // sauvegarde immédiate à la pause
+  } else {
+    running = true; btnStart.textContent = '⏸ pause';
+    interval = setInterval(tick, 1000);
+    startAutoSave();
+  }
+}
+
+function tick() {
+  if (remaining <= 0) { phaseEnd(); return; }
+  remaining--; updateDisplay();
+}
+
+function phaseEnd() {
+  clearInterval(interval); running = false;
+  if (mode === 'work') { sessionCount++; renderTicks(); switchToBreak(); }
+  else switchToWork();
+  running = true; btnStart.textContent = '⏸ pause';
+  interval = setInterval(tick, 1000);
+  saveState();
+}
+
+function switchToWork() {
+  mode = 'work'; remaining = WORK_SEC;
+  document.body.classList.remove('break-mode');
+  modeText.textContent = 'travail';
+  sessionLbl.textContent = `session ${sessionCount + 1} · travail`;
+  showNotif('✨ c\'est reparti ! 50 min de focus');
+  desktopNotif('🌸 Travail !', '50 minutes de focus.');
+  updateDisplay();
+}
+
+function switchToBreak() {
+  mode = 'break'; remaining = BREAK_SEC;
+  document.body.classList.add('break-mode');
+  modeText.textContent = 'pause';
+  sessionLbl.textContent = `session ${sessionCount} · pause`;
+  showNotif('🌿 belle pause · 10 minutes');
+  desktopNotif('💙 Pause !', '10 minutes de repos bien mérité.');
+  updateDisplay();
+}
+
+function resetTimer() {
+  clearInterval(interval); running = false;
+  mode = 'work'; remaining = WORK_SEC; sessionCount = 0;
+  document.body.classList.remove('break-mode');
+  modeText.textContent = 'travail';
+  sessionLbl.textContent = 'session 1 · travail';
+  btnStart.textContent = '▶ lancer';
+  renderTicks();
+  updateDisplay();
+  clearState(); // efface la sauvegarde au reset complet
+}
+
+function skipPhase() { clearInterval(interval); running = false; phaseEnd(); }
+
+function renderTicks() {
+  const c = document.getElementById('ticks-container');
+  c.innerHTML = '';
+  const n = Math.max(4, sessionCount);
+  for (let i = 0; i < n; i++) {
+    const t = document.createElement('div');
+    t.className = 'tick' + (i < sessionCount ? ' done' : '');
+    c.appendChild(t);
+  }
+  document.getElementById('ticks-label').textContent =
+    `${sessionCount} session${sessionCount > 1 ? 's' : ''} complète${sessionCount > 1 ? 's' : ''}`;
+}
+
+function showNotif(text) {
+  notif.textContent = text;
+  notif.classList.add('show');
+  setTimeout(() => notif.classList.remove('show'), 3500);
+}
+
+function desktopNotif(title, body) {
+  if (Notification.permission === 'granted') new Notification(title, { body });
+}
+
+if (Notification.permission === 'default') Notification.requestPermission();
+
+// ── RESTAURATION DE L'ÉTAT ────────────────────────────────────────────────────
+(function restoreState() {
+  const s = loadState();
+  if (!s) { renderTicks(); updateDisplay(); return; }
+
+  // Timer
+  mode         = s.mode         || 'work';
+  remaining    = s.remaining    != null ? s.remaining : (mode === 'work' ? WORK_SEC : BREAK_SEC);
+  sessionCount = s.sessionCount || 0;
+
+  // Corrige le temps écoulé depuis la dernière sauvegarde si le timer tournait
+  // (cas où l'onglet a été fermé pendant une session active)
+  if (!s.pausedAt && s.savedAt) {
+    const elapsed = Math.floor((Date.now() - s.savedAt) / 1000);
+    remaining = Math.max(0, remaining - elapsed);
+  }
+
+  // Applique le bon thème
+  if (mode === 'break') {
+    document.body.classList.add('break-mode');
+    modeText.textContent = 'pause';
+    sessionLbl.textContent = `session ${sessionCount} · pause`;
+  } else {
+    sessionLbl.textContent = `session ${sessionCount + 1} · travail`;
+  }
+
+  // Volume
+  if (s.volume != null) document.getElementById('volume').value = s.volume;
+
+  // Queue YouTube
+  if (s.queue && s.queue.length > 0) {
+    queue      = s.queue;
+    currentIdx = s.currentIdx != null ? s.currentIdx : -1;
+    renderQueue();
+    // On NE relance PAS la vidéo automatiquement — l'utilisateur cliquera lui-même
+    // (autoplay bloqué par les navigateurs sans interaction)
+  }
+
+  renderTicks(); updateDisplay();
+
+  // Message de bienvenue si on revient sur une session en cours
+  if (s.savedAt) {
+    const minAgo = Math.floor((Date.now() - s.savedAt) / 60000);
+    const label = minAgo < 1 ? 'à l\'instant'
+                : minAgo < 60 ? `il y a ${minAgo} min`
+                : `il y a ${Math.floor(minAgo/60)}h`;
+    showNotif(`✨ session retrouvée · ${label}`);
+  }
+})();
+
+// ── YOUTUBE ───────────────────────────────────────────────────────────────────
+let player = null, ytReady = false;
+let queue = [], currentIdx = -1, playerBuilt = false;
+
+function onYouTubeIframeAPIReady() { ytReady = true; }
+
+function extractVideoId(raw) {
+  raw = raw.trim();
+  const patterns = [
+    /[?&]v=([a-zA-Z0-9_-]{11})/,
+    /youtu\.be\/([a-zA-Z0-9_-]{11})/,
+    /\/embed\/([a-zA-Z0-9_-]{11})/,
+    /\/shorts\/([a-zA-Z0-9_-]{11})/,
+    /\/live\/([a-zA-Z0-9_-]{11})/,
+    /^([a-zA-Z0-9_-]{11})$/
+  ];
+  for (const p of patterns) { const m = raw.match(p); if (m) return m[1]; }
+  return null;
+}
+
+async function fetchMeta(id) {
+  try {
+    const r = await fetch(`https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${id}&format=json`);
+    if (r.ok) {
+      const d = await r.json();
+      return { title: d.title, thumb: `https://i.ytimg.com/vi/${id}/mqdefault.jpg` };
+    }
+  } catch(e) {}
+  return { title: `Vidéo ${id}`, thumb: `https://i.ytimg.com/vi/${id}/mqdefault.jpg` };
+}
+
+async function addFromUrl() {
+  const inp = document.getElementById('url-input');
+  const raw = inp.value.trim();
+  if (!raw) return;
+  inp.disabled = true; inp.placeholder = 'chargement…';
+  const id = extractVideoId(raw);
+  if (!id) {
+    inp.value = ''; inp.disabled = false;
+    inp.placeholder = '❌ URL non reconnue, réessaie';
+    setTimeout(() => inp.placeholder = 'colle une URL YouTube ici…', 2500);
+    return;
+  }
+  const { title, thumb } = await fetchMeta(id);
+  queue.push({ id, title, thumb });
+  inp.value = ''; inp.disabled = false;
+  inp.placeholder = 'colle une URL YouTube ici…';
+  renderQueue();
+  if (currentIdx === -1) playTrack(queue.length - 1);
+  saveState(); // sauvegarde la nouvelle queue
+}
+
+function renderQueue() {
+  const list = document.getElementById('queue-list');
+  if (queue.length === 0) {
+    list.innerHTML = `<div class="empty-queue">
+      <div class="empty-icon">🎶</div>
+      <div>colle une URL YouTube<br>pour créer ta playlist</div>
+    </div>`; return;
+  }
+  list.innerHTML = queue.map((item, i) => `
+    <div class="queue-item${i === currentIdx ? ' active' : ''}" onclick="playTrack(${i})">
+      <img class="queue-thumb" src="${item.thumb}" alt="" onerror="this.style.visibility='hidden'"/>
+      <div class="queue-title">${item.title}</div>
+      <button class="queue-del" onclick="removeTrack(event,${i})">×</button>
+    </div>`).join('');
+}
+
+function playTrack(index) {
+  if (index < 0 || index >= queue.length) return;
+  currentIdx = index; renderQueue();
+  saveState(); // mémorise quelle piste est active
+  if (!ytReady) { setTimeout(() => playTrack(index), 500); return; }
+  const videoId = queue[index].id;
+
+  if (playerBuilt && player && player.loadVideoById) {
+    player.loadVideoById(videoId);
+    return;
+  }
+
+  // First init: replace placeholder with actual player div
+  const container = document.getElementById('yt-player-container');
+  container.innerHTML = '<div id="yt-player" style="width:100%;height:100%;"></div>';
+
+  player = new YT.Player('yt-player', {
+    videoId,
+    width: '100%',
+    height: '100%',
+    playerVars: { autoplay: 1, rel: 0, modestbranding: 1, playsinline: 1 },
+    events: {
+      onReady(e) {
+        playerBuilt = true;
+        e.target.setVolume(parseInt(document.getElementById('volume').value));
+        e.target.playVideo();
+      },
+      onStateChange(e) {
+        const playing = e.data === YT.PlayerState.PLAYING;
+        document.getElementById('yt-dot').className = 'yt-dot' + (playing ? ' playing' : '');
+        document.getElementById('play-pause-btn').textContent = playing ? '⏸' : '▶';
+        if (e.data === YT.PlayerState.ENDED) nextTrack();
+      },
+      onError(e) {
+        if ([101, 150, 5].includes(e.data)) setTimeout(nextTrack, 1000);
+      }
+    }
+  });
+}
+
+function nextTrack() { if (queue.length) playTrack((currentIdx + 1) % queue.length); }
+function prevTrack() { if (queue.length) playTrack((currentIdx - 1 + queue.length) % queue.length); }
+
+function togglePlay() {
+  if (!player || !player.getPlayerState) return;
+  player.getPlayerState() === YT.PlayerState.PLAYING ? player.pauseVideo() : player.playVideo();
+}
+
+function setVolume(v) {
+  if (player && player.setVolume) player.setVolume(parseInt(v));
+  saveState();
+}
+
+function removeTrack(e, i) {
+  e.stopPropagation(); queue.splice(i, 1);
+  if (currentIdx === i) {
+    currentIdx = -1;
+    queue.length > 0 ? playTrack(0) : player && player.stopVideo && player.stopVideo();
+  } else if (currentIdx > i) currentIdx--;
+  renderQueue();
+  saveState();
+}
+
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.code === 'Space')      { e.preventDefault(); toggleTimer(); }
+  if (e.code === 'KeyM')       togglePlay();
+  if (e.code === 'ArrowRight') nextTrack();
+  if (e.code === 'ArrowLeft')  prevTrack();
+});
+
+// Sauvegarde aussi quand on ferme/quitte la page
+window.addEventListener('beforeunload', saveState);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) saveState();
+});
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); deferredPrompt = e;
+  document.getElementById('install-banner').classList.remove('hidden');
+});
+function installApp() {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(() => {
+    deferredPrompt = null;
+    document.getElementById('install-banner').classList.add('hidden');
+  });
+}
+window.addEventListener('appinstalled', () =>
+  document.getElementById('install-banner').classList.add('hidden'));
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
